@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout Payment - ReviewGuard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+    <style>
+        .checkout-container {
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+            margin-top: 2rem;
+        }
+        .billing-details {
+            flex: 2;
+            min-width: 300px;
+        }
+        .order-total-card {
+            flex: 1;
+            min-width: 250px;
+            padding: 2rem;
+            height: fit-content;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="nav-container">
+            <a href="/" class="logo">🛡️ ReviewGuard</a>
+            <ul class="nav-links">
+                <li><a href="/products">Products</a></li>
+                <li><a href="/cart">Cart</a></li>
+                {% if current_user.is_authenticated %}
+                    <li><a href="/logout">Logout</a></li>
+                {% endif %}
+                <li><button class="theme-toggle-btn" id="theme-toggle">☀️</button></li>
+            </ul>
+        </div>
+    </header>
+
+    <main class="container">
+        <h1>Secure Checkout</h1>
+        <p class="subtitle">Complete your transaction below.</p>
+
+        <div class="checkout-container">
+            <div class="glass-card billing-details" style="padding: 2.5rem;">
+                <h3 style="margin-bottom: 1.5rem;">Credit Card Payment</h3>
+                
+                <form action="/payment" method="POST">
+                    <div class="form-group">
+                        <label for="card_name">Name on Card</label>
+                        <input type="text" id="card_name" name="card_name" placeholder="John Doe" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="card_number">Card Number</label>
+                        <input type="text" id="card_number" name="card_number" placeholder="4111 2222 3333 4444" maxlength="19" required>
+                    </div>
+                    
+                    <div style="display: flex; gap: 1rem;">
+                        <div class="form-group" style="flex: 1;">
+                            <label for="expiry">Expiry Date</label>
+                            <input type="text" id="expiry" name="expiry" placeholder="MM/YY" maxlength="5" required>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label for="cvv">CVV</label>
+                            <input type="password" id="cvv" name="cvv" placeholder="•••" maxlength="3" required>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 1rem; margin-top: 1.5rem; font-size: 1rem;">Pay Now</button>
+                </form>
+            </div>
+            
+            <div class="glass-card order-total-card">
+                <h3>Total Order Price</h3>
+                <div style="font-size: 2.5rem; font-weight: 700; margin: 1.5rem 0; color: var(--accent-purple);">${{ "%.2f"|format(total_price) }}</div>
+                <p style="color: var(--text-secondary); line-height: 1.5; font-size: 0.9rem;">By completing your payment, you agree to our terms of service. Since this is a test platform, no actual money is charged.</p>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 ReviewGuard Systems. All rights reserved.</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/validation.js') }}"></script>
+</body>
+</html>

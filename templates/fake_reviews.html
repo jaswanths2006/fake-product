@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flagged Fake Reviews - ReviewGuard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+    <header>
+        <div class="nav-container">
+            <a href="/" class="logo">🛡️ ReviewGuard Admin</a>
+            <ul class="nav-links">
+                <li><a href="/products">Products Catalog</a></li>
+                <li><a href="/admin/dashboard">Dashboard</a></li>
+                <li><a href="/admin/reviews">All Reviews</a></li>
+                <li><a href="/admin/fake-reviews" style="color:var(--accent-purple);">Flagged</a></li>
+                <li><a href="/admin/logs">System Logs</a></li>
+                <li><a href="/logout">Logout</a></li>
+                <li><button class="theme-toggle-btn" id="theme-toggle">☀️</button></li>
+            </ul>
+        </div>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul class="flashes">
+                    {% for category, message in messages %}
+                        <li class="flash-message flash-{{ category }}">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+
+        <h1>Flagged Fake Reviews</h1>
+        <p class="subtitle">Inspect review text and metrics to decide whether to approve or delete submissions.</p>
+
+        {% if reviews %}
+            <div class="glass-card table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Reviewer</th>
+                            <th>Product</th>
+                            <th>Review Content</th>
+                            <th>Confidence</th>
+                            <th>IP Address</th>
+                            <th>Posted At</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rev in reviews %}
+                            <tr>
+                                <td>@{{ rev.username }}</td>
+                                <td>{{ rev.product_name }}</td>
+                                <td style="max-width: 300px; font-style: italic; line-height: 1.4;">"{{ rev.review_text }}"</td>
+                                <td style="color:var(--accent-red); font-weight:600;">{{ (rev.confidence_score * 100)|int }}%</td>
+                                <td><code>{{ rev.ip_address }}</code></td>
+                                <td>{{ rev.created_at[:16] }}</td>
+                                <td>
+                                    <div class="action-forms">
+                                        <form action="/admin/reviews/{{ rev.id }}/status" method="POST">
+                                            <input type="hidden" name="action" value="approve">
+                                            <button type="submit" class="btn btn-primary btn-icon" style="background:var(--accent-green);">Approve</button>
+                                        </form>
+                                        <form action="/admin/reviews/{{ rev.id }}/status" method="POST">
+                                            <input type="hidden" name="action" value="delete">
+                                            <button type="submit" class="btn btn-secondary btn-icon" style="color:var(--accent-red); border-color:rgba(239, 68, 68, 0.2);">Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="glass-card" style="padding: 4rem; text-align: center; color: var(--text-secondary);">
+                <span style="font-size: 4rem; display: block; margin-bottom: 1rem;">🎉</span>
+                <h3>No flagged fake reviews found!</h3>
+                <p>The system is clean.</p>
+            </div>
+        {% endif %}
+    </main>
+
+    <footer>
+        <p>&copy; 2026 ReviewGuard Systems. All rights reserved.</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

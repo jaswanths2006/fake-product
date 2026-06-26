@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Reviews History - ReviewGuard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <style>
+        .filter-tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+        }
+        .filter-tab {
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            border: 1px solid var(--glass-border);
+            transition: var(--transition-smooth);
+        }
+        .filter-tab:hover, .filter-tab.active {
+            color: var(--text-primary);
+            background: var(--glass-bg);
+            border-color: var(--accent-purple);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="nav-container">
+            <a href="/" class="logo">🛡️ ReviewGuard Admin</a>
+            <ul class="nav-links">
+                <li><a href="/products">Products Catalog</a></li>
+                <li><a href="/admin/dashboard">Dashboard</a></li>
+                <li><a href="/admin/reviews" style="color:var(--accent-purple);">All Reviews</a></li>
+                <li><a href="/admin/fake-reviews">Flagged</a></li>
+                <li><a href="/admin/logs">System Logs</a></li>
+                <li><a href="/logout">Logout</a></li>
+                <li><button class="theme-toggle-btn" id="theme-toggle">☀️</button></li>
+            </ul>
+        </div>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul class="flashes">
+                    {% for category, message in messages %}
+                        <li class="flash-message flash-{{ category }}">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+
+        <h1>Review Submissions History</h1>
+        <p class="subtitle">Complete catalog of user feedback submissions and automatic flags.</p>
+
+        <!-- Filter tabs -->
+        <div class="filter-tabs">
+            <a href="/admin/reviews" class="filter-tab {% if not current_filter %}active{% endif %}">All Active</a>
+            <a href="/admin/reviews?status=approved" class="filter-tab {% if current_filter == 'approved' %}active{% endif %}">Approved Only</a>
+            <a href="/admin/reviews?status=flagged" class="filter-tab {% if current_filter == 'flagged' %}active{% endif %}">Flagged Only</a>
+        </div>
+
+        {% if reviews %}
+            <div class="glass-card table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Reviewer</th>
+                            <th>Product</th>
+                            <th>Review Content</th>
+                            <th>Rating</th>
+                            <th>ML Flag</th>
+                            <th>Confidence</th>
+                            <th>IP</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rev in reviews %}
+                            <tr>
+                                <td>@{{ rev.username }}</td>
+                                <td>{{ rev.product_name }}</td>
+                                <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ rev.review_text }}</td>
+                                <td class="star-rating-display">
+                                    {% for i in range(rev.rating) %}⭐{% endfor %}
+                                </td>
+                                <td>
+                                    {% if rev.is_fake == 1 %}
+                                        <span style="color:var(--accent-red); font-weight:bold;">SUSPICIOUS</span>
+                                    {% else %}
+                                        <span style="color:var(--accent-green);">SAFE</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ (rev.confidence_score * 100)|int }}%</td>
+                                <td><code>{{ rev.ip_address }}</code></td>
+                                <td>
+                                    {% if rev.status == 'approved' %}
+                                        <span class="badge badge-approved">Approved</span>
+                                    {% elif rev.status == 'flagged' %}
+                                        <span class="badge badge-flagged">Flagged</span>
+                                    {% else %}
+                                        <span class="badge badge-fake">{{ rev.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="action-forms">
+                                        {% if rev.status != 'approved' %}
+                                            <form action="/admin/reviews/{{ rev.id }}/status" method="POST" style="display:inline;">
+                                                <input type="hidden" name="action" value="approve">
+                                                <button type="submit" class="btn btn-primary btn-icon" style="background:var(--accent-green); padding: 0.3rem 0.6rem; font-size:0.75rem;">Approve</button>
+                                            </form>
+                                        {% endif %}
+                                        {% if rev.status != 'flagged' %}
+                                            <form action="/admin/reviews/{{ rev.id }}/status" method="POST" style="display:inline;">
+                                                <input type="hidden" name="action" value="flag">
+                                                <button type="submit" class="btn btn-secondary btn-icon" style="padding: 0.3rem 0.6rem; font-size:0.75rem; color:#fbbf24; border-color:rgba(245, 158, 11, 0.2);">Flag</button>
+                                            </form>
+                                        {% endif %}
+                                        <form action="/admin/reviews/{{ rev.id }}/status" method="POST" style="display:inline;">
+                                            <input type="hidden" name="action" value="delete">
+                                            <button type="submit" class="btn btn-secondary btn-icon" style="padding: 0.3rem 0.6rem; font-size:0.75rem; color:var(--accent-red); border-color:rgba(239, 68, 68, 0.2);">Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="glass-card" style="padding: 4rem; text-align: center; color: var(--text-secondary);">
+                <h3>No reviews found under the selected filters.</h3>
+            </div>
+        {% endif %}
+    </main>
+
+    <footer>
+        <p>&copy; 2026 ReviewGuard Systems. All rights reserved.</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Moderation - ReviewGuard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+    <header>
+        <div class="nav-container">
+            <a href="/" class="logo">🛡️ ReviewGuard Admin</a>
+            <ul class="nav-links">
+                <li><a href="/products">Products Catalog</a></li>
+                <li><a href="/admin/dashboard" style="color:var(--accent-purple);">Dashboard</a></li>
+                <li><a href="/admin/reviews">All Reviews</a></li>
+                <li><a href="/admin/fake-reviews">Flagged</a></li>
+                <li><a href="/admin/logs">System Logs</a></li>
+                <li><a href="/logout">Logout</a></li>
+                <li><button class="theme-toggle-btn" id="theme-toggle">☀️</button></li>
+            </ul>
+        </div>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul class="flashes">
+                    {% for category, message in messages %}
+                        <li class="flash-message flash-{{ category }}">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+
+        <h1>System Moderation Dashboard</h1>
+        <p class="subtitle">Real-time statistics on review integrity and fraud metrics.</p>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="glass-card stat-card">
+                <span class="stat-label">Total Users</span>
+                <span class="stat-value">{{ stats.total_users }}</span>
+            </div>
+            <div class="glass-card stat-card">
+                <span class="stat-label">Products Listed</span>
+                <span class="stat-value">{{ stats.total_products }}</span>
+            </div>
+            <div class="glass-card stat-card">
+                <span class="stat-label">Reviews Checked</span>
+                <span class="stat-value">{{ stats.total_reviews }}</span>
+            </div>
+            <div class="glass-card stat-card stat-fake">
+                <span class="stat-label">Fake Flagged</span>
+                <span class="stat-value" style="color:var(--accent-red);">{{ stats.total_fake }}</span>
+            </div>
+            <div class="glass-card stat-card stat-fake">
+                <span class="stat-label">Fraud Percentage</span>
+                <span class="stat-value" style="color:var(--accent-red);">{{ stats.fake_percentage }}%</span>
+            </div>
+        </div>
+
+        <!-- Flagged Products Section -->
+        <section class="admin-section">
+            <div class="admin-section-header">
+                <h2>Products with Suspicious Reviews</h2>
+                <p style="color:var(--text-secondary);">Listing items carrying reviews pending moderation.</p>
+            </div>
+            
+            {% if flagged_products %}
+                <div class="glass-card table-wrapper">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Product ID</th>
+                                <th>Product Name</th>
+                                <th>Unit Price</th>
+                                <th>Total Reviews</th>
+                                <th>Flagged Reviews</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for prod in flagged_products %}
+                                <tr>
+                                    <td>#{{ prod.id }}</td>
+                                    <td><strong>{{ prod.name }}</strong></td>
+                                    <td>${{ "%.2f"|format(prod.price) }}</td>
+                                    <td>{{ prod.total_reviews }}</td>
+                                    <td style="color:var(--accent-red); font-weight:600;">{{ prod.fake_reviews }}</td>
+                                    <td>
+                                        <a href="/products/{{ prod.id }}" class="btn btn-secondary btn-icon">Inspect Reviews</a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="glass-card" style="padding: 2rem; text-align: center; color: var(--text-secondary);">
+                    No products carrying flagged reviews. Your store is secure!
+                </div>
+            {% endif %}
+        </section>
+
+        <!-- Recent Suspicious Activity -->
+        <section class="admin-section">
+            <div class="admin-section-header">
+                <h2>Recent Suspicious Review Submissions</h2>
+                <a href="/admin/fake-reviews" class="btn btn-secondary">View All Flagged</a>
+            </div>
+
+            {% if suspicious_reviews %}
+                <div class="glass-card table-wrapper">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Reviewer</th>
+                                <th>Product</th>
+                                <th>Review Text</th>
+                                <th>Confidence</th>
+                                <th>IP Address</th>
+                                <th>Decision</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rev in suspicious_reviews %}
+                                <tr>
+                                    <td>@{{ rev.username }}</td>
+                                    <td>{{ rev.product_name }}</td>
+                                    <td style="max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ rev.review_text }}</td>
+                                    <td style="color:var(--accent-red); font-weight:600;">{{ (rev.confidence_score * 100)|int }}%</td>
+                                    <td><code>{{ rev.ip_address }}</code></td>
+                                    <td>
+                                        <div class="action-forms">
+                                            <form action="/admin/reviews/{{ rev.id }}/status" method="POST">
+                                                <input type="hidden" name="action" value="approve">
+                                                <button type="submit" class="btn btn-primary btn-icon" style="background:var(--accent-green);">Approve</button>
+                                            </form>
+                                            <form action="/admin/reviews/{{ rev.id }}/status" method="POST">
+                                                <input type="hidden" name="action" value="delete">
+                                                <button type="submit" class="btn btn-secondary btn-icon" style="color:var(--accent-red); border-color:rgba(239, 68, 68, 0.2);">Delete</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="glass-card" style="padding: 2rem; text-align: center; color: var(--text-secondary);">
+                    No suspicious submissions logged.
+                </div>
+            {% endif %}
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 ReviewGuard Systems. All rights reserved.</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

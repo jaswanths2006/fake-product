@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart - ReviewGuard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .cart-table-wrapper {
+            margin-top: 2rem;
+            margin-bottom: 2rem;
+        }
+        .cart-summary {
+            max-width: 400px;
+            margin-left: auto;
+            padding: 2rem;
+            margin-top: 2rem;
+        }
+        .cart-summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+        }
+        .cart-summary-total {
+            font-size: 1.5rem;
+            font-weight: 700;
+            border-top: 1px solid var(--glass-border);
+            padding-top: 1rem;
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="nav-container">
+            <a href="/" class="logo">🛡️ ReviewGuard</a>
+            <ul class="nav-links">
+                <li><a href="/products">Products</a></li>
+                <li><a href="/cart" style="color:var(--accent-purple);">Cart</a></li>
+                {% if current_user.is_authenticated %}
+                    {% if current_user.is_admin() %}
+                        <li><a href="/admin/dashboard">Admin Panel</a></li>
+                    {% else %}
+                        <li><a href="/dashboard">Dashboard</a></li>
+                    {% endif %}
+                    <li><a href="/logout">Logout</a></li>
+                    <li style="color:var(--accent-purple); font-weight:bold;">@{{ current_user.username }}</li>
+                {% else %}
+                    <li><a href="/login">Login</a></li>
+                    <li><a href="/register" class="btn btn-primary" style="padding: 0.5rem 1rem; color: white;">Register</a></li>
+                {% endif %}
+                <li><button class="theme-toggle-btn" id="theme-toggle">☀️</button></li>
+            </ul>
+        </div>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul class="flashes">
+                    {% for category, message in messages %}
+                        <li class="flash-message flash-{{ category }}">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+
+        <h1>Your Shopping Cart</h1>
+        <p class="subtitle">Review the items in your cart before checkout.</p>
+
+        {% if cart_items %}
+            <div class="glass-card cart-table-wrapper">
+                <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid var(--glass-border);">
+                            <th style="padding: 1.25rem;">Product</th>
+                            <th style="padding: 1.25rem;">Price</th>
+                            <th style="padding: 1.25rem;">Quantity</th>
+                            <th style="padding: 1.25rem;">Total</th>
+                            <th style="padding: 1.25rem; text-align: right;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in cart_items %}
+                            <tr style="border-bottom: 1px solid var(--glass-border);">
+                                <td style="padding: 1.25rem; display: flex; align-items: center; gap: 1rem;">
+                                    <span style="font-size: 2rem;">
+                                        {% if item.product.category == 'Electronics' %}🎧
+                                        {% elif item.product.category == 'Fitness' %}⌚
+                                        {% elif item.product.category == 'Accessories' %}⌨️
+                                        {% elif item.product.category == 'Kitchen' %}☕
+                                        {% elif item.product.category == 'Fashion' %}🎒
+                                        {% else %}📦{% endif %}
+                                    </span>
+                                    <div>
+                                        <strong>{{ item.product.name }}</strong>
+                                        <br><small style="color:var(--text-secondary);">{{ item.product.category }}</small>
+                                    </div>
+                                </td>
+                                <td style="padding: 1.25rem;">${{ "%.2f"|format(item.product.price) }}</td>
+                                <td style="padding: 1.25rem;">{{ item.quantity }}</td>
+                                <td style="padding: 1.25rem;">${{ "%.2f"|format(item.total) }}</td>
+                                <td style="padding: 1.25rem; text-align: right;">
+                                    <form action="/cart/remove/{{ item.product.id }}" method="POST" style="display: inline;">
+                                        <button type="submit" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; color: var(--accent-red); border-color: rgba(239, 68, 68, 0.2);">Remove</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="glass-card cart-summary">
+                <h3>Order Summary</h3>
+                <div style="margin-top: 1.5rem;">
+                    <div class="cart-summary-row">
+                        <span>Subtotal</span>
+                        <span>${{ "%.2f"|format(total_price) }}</span>
+                    </div>
+                    <div class="cart-summary-row">
+                        <span>Shipping</span>
+                        <span style="color: var(--accent-green);">FREE</span>
+                    </div>
+                    <div class="cart-summary-row cart-summary-total">
+                        <span>Total</span>
+                        <span style="color: var(--accent-purple);">${{ "%.2f"|format(total_price) }}</span>
+                    </div>
+                    
+                    <a href="/payment" class="btn btn-primary" style="width: 100%; margin-top: 1.5rem; padding: 1rem;">Proceed to Checkout</a>
+                </div>
+            </div>
+        {% else %}
+            <div class="glass-card" style="padding: 4rem; text-align: center; color: var(--text-secondary);">
+                <span style="font-size: 4rem; display: block; margin-bottom: 1rem;">🛒</span>
+                <h3>Your cart is empty.</h3>
+                <p style="margin-top: 0.5rem;"></p>
+                <a href="/products" class="btn btn-primary" style="margin-top: 1.5rem;">Go to Shop</a>
+            </div>
+        {% endif %}
+    </main>
+
+    <footer>
+        <p>&copy; 2026 ReviewGuard Systems. All rights reserved.</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

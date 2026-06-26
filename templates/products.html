@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Store Catalog - ReviewGuard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .catalog-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .filter-search-bar {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+        .search-form {
+            flex: 1;
+            display: flex;
+            min-width: 250px;
+        }
+        .search-form input {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border-radius: 12px 0 0 12px;
+            border: 1px solid var(--glass-border);
+            background: var(--glass-bg);
+            color: var(--text-primary);
+            border-right: none;
+            font-size: 1rem;
+        }
+        .search-form button {
+            border-radius: 0 12px 12px 0;
+            padding: 0 1.25rem;
+        }
+        .filter-select {
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: var(--glass-bg);
+            color: var(--text-primary);
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 2rem;
+        }
+        .product-card {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            overflow: hidden;
+        }
+        .product-image-placeholder {
+            height: 180px;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(236, 72, 153, 0.1));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.5rem;
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .product-info {
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+        .product-category {
+            font-size: 0.8rem;
+            color: var(--accent-purple);
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        .product-price {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 1rem 0;
+            color: var(--text-primary);
+        }
+        .product-actions {
+            margin-top: auto;
+            display: flex;
+            gap: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="nav-container">
+            <a href="/" class="logo">🛡️ ReviewGuard</a>
+            <ul class="nav-links">
+                <li><a href="/products" style="color:var(--accent-purple);">Products</a></li>
+                <li><a href="/cart">Cart</a></li>
+                {% if current_user.is_authenticated %}
+                    {% if current_user.is_admin() %}
+                        <li><a href="/admin/dashboard">Admin Panel</a></li>
+                    {% else %}
+                        <li><a href="/dashboard">Dashboard</a></li>
+                    {% endif %}
+                    <li><a href="/logout">Logout</a></li>
+                    <li style="color:var(--accent-purple); font-weight:bold;">@{{ current_user.username }}</li>
+                {% else %}
+                    <li><a href="/login">Login</a></li>
+                    <li><a href="/register" class="btn btn-primary" style="padding: 0.5rem 1rem; color: white;">Register</a></li>
+                {% endif %}
+                <li><button class="theme-toggle-btn" id="theme-toggle">☀️</button></li>
+            </ul>
+        </div>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul class="flashes">
+                    {% for category, message in messages %}
+                        <li class="flash-message flash-{{ category }}">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+
+        <div class="catalog-header">
+            <div>
+                <h1>Products Catalog</h1>
+                <p class="subtitle">Select a product to view details and check user feedback.</p>
+            </div>
+            
+            <div class="filter-search-bar">
+                <form action="/products" method="GET" class="search-form">
+                    <input type="text" name="search" placeholder="Search products..." value="{{ search_query or '' }}">
+                    <button type="submit" class="btn btn-primary">Search</button>
+                </form>
+                
+                <select class="filter-select" onchange="location = this.value;">
+                    <option value="/products">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="/products?category={{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        {% if products %}
+            <div class="products-grid">
+                {% for prod in products %}
+                    <div class="glass-card product-card">
+                        <div class="product-image-placeholder">
+                            {% if prod.category == 'Electronics' %}🎧
+                            {% elif prod.category == 'Fitness' %}⌚
+                            {% elif prod.category == 'Accessories' %}⌨️
+                            {% elif prod.category == 'Kitchen' %}☕
+                            {% elif prod.category == 'Fashion' %}🎒
+                            {% else %}📦{% endif %}
+                        </div>
+                        <div class="product-info">
+                            <span class="product-category">{{ prod.category }}</span>
+                            <h3>{{ prod.name }}</h3>
+                            <p style="color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5; margin-bottom: 1rem;">
+                                {{ prod.description[:100] }}{% if prod.description|length > 100 %}...{% endif %}
+                            </p>
+                            <div class="product-price">${{ "%.2f"|format(prod.price) }}</div>
+                            
+                            <div class="product-actions">
+                                <a href="/products/{{ prod.id }}" class="btn btn-secondary" style="flex: 1;">Details & Reviews</a>
+                                <form action="/cart/add/{{ prod.id }}" method="POST" style="display: inline;">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <button type="submit" class="btn btn-primary">🛒 Add</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="glass-card" style="padding: 3rem; text-align: center; color: var(--text-secondary);">
+                <h3>No products found match your parameters.</h3>
+                <p style="margin-top: 0.5rem;"><a href="/products" style="color: var(--accent-purple); text-decoration: none;">Clear filters</a></p>
+            </div>
+        {% endif %}
+    </main>
+
+    <footer>
+        <p>&copy; 2026 ReviewGuard Systems. All rights reserved.</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

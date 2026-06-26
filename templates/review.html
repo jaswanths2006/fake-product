@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ product.name }} - Details & Reviews</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+    <style>
+        .product-detail-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            margin-bottom: 3rem;
+        }
+        @media (max-width: 768px) {
+            .product-detail-layout {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+        }
+        .hero-img-placeholder {
+            height: 350px;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(236, 72, 153, 0.15));
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 6rem;
+            border: 1px solid var(--glass-border);
+        }
+        .review-write-card {
+            padding: 2rem;
+            margin-bottom: 3rem;
+        }
+        .rating-stars {
+            display: flex;
+            gap: 0.5rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            margin-bottom: 1rem;
+        }
+        .rating-stars input {
+            display: none;
+        }
+        .rating-stars label {
+            color: var(--text-secondary);
+            transition: var(--transition-smooth);
+        }
+        .rating-stars label:hover,
+        .rating-stars input:checked ~ label {
+            color: #fbbf24;
+        }
+        .reviews-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        .review-card {
+            padding: 1.5rem;
+        }
+        .review-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+        .star-rating-display {
+            color: #fbbf24;
+            font-weight: bold;
+        }
+        .review-text-content {
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="nav-container">
+            <a href="/" class="logo">🛡️ ReviewGuard</a>
+            <ul class="nav-links">
+                <li><a href="/products">Products</a></li>
+                <li><a href="/cart">Cart</a></li>
+                {% if current_user.is_authenticated %}
+                    {% if current_user.is_admin() %}
+                        <li><a href="/admin/dashboard">Admin Panel</a></li>
+                    {% else %}
+                        <li><a href="/dashboard">Dashboard</a></li>
+                    {% endif %}
+                    <li><a href="/logout">Logout</a></li>
+                {% else %}
+                    <li><a href="/login">Login</a></li>
+                    <li><a href="/register" class="btn btn-primary" style="padding: 0.5rem 1rem; color: white;">Register</a></li>
+                {% endif %}
+                <li><button class="theme-toggle-btn" id="theme-toggle">☀️</button></li>
+            </ul>
+        </div>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul class="flashes">
+                    {% for category, message in messages %}
+                        <li class="flash-message flash-{{ category }}">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+
+        <div class="product-detail-layout">
+            <div class="hero-img-placeholder">
+                {% if product.category == 'Electronics' %}🎧
+                {% elif product.category == 'Fitness' %}⌚
+                {% elif product.category == 'Accessories' %}⌨️
+                {% elif product.category == 'Kitchen' %}☕
+                {% elif product.category == 'Fashion' %}🎒
+                {% else %}📦{% endif %}
+            </div>
+            
+            <div>
+                <span style="color:var(--accent-purple); font-weight:600; text-transform:uppercase; font-size:0.85rem;">{{ product.category }}</span>
+                <h1 style="margin-top:0.5rem; margin-bottom:1rem;">{{ product.name }}</h1>
+                
+                <div style="display:flex; align-items:center; gap:1rem; margin-bottom:1.5rem;">
+                    <span class="star-rating-display">⭐ {{ avg_rating }}</span>
+                    <span style="color:var(--text-secondary);">({{ reviews|length }} customer reviews)</span>
+                </div>
+                
+                <p style="color:var(--text-secondary); line-height:1.6; margin-bottom:2rem; font-size:1.05rem;">
+                    {{ product.description }}
+                </p>
+                
+                <div style="font-size:2rem; font-weight:700; margin-bottom:2rem; color:var(--text-primary);">${{ "%.2f"|format(product.price) }}</div>
+                
+                <form action="/cart/add/{{ product.id }}" method="POST" style="display:flex; gap:1rem; max-width:300px;">
+                    <input type="number" name="quantity" value="1" min="1" max="10" class="form-group" style="padding:0.75rem; border-radius:12px; border:1px solid var(--glass-border); background:var(--glass-bg); color:var(--text-primary); width:80px; text-align:center; margin-bottom:0;">
+                    <button type="submit" class="btn btn-primary" style="flex:1;">Add to Cart</button>
+                </form>
+            </div>
+        </div>
+
+        <hr style="border-color:var(--glass-border); margin-bottom:3rem;">
+
+        <!-- Review Posting Form -->
+        <div class="glass-card review-write-card">
+            <h3>Write a Review</h3>
+            {% if current_user.is_authenticated %}
+                <p class="subtitle">Submit your feedback. Reviews are scanned by our AI fake detection system.</p>
+                
+                <form action="/products/{{ product.id }}/review" method="POST">
+                    <div class="form-group">
+                        <label for="rating-select">Rating</label>
+                        <select name="rating" id="rating-select" class="filter-select" style="width:fit-content; background:rgba(255,255,255,0.05);">
+                            <option value="5">⭐⭐⭐⭐⭐ (5/5)</option>
+                            <option value="4">⭐⭐⭐⭐ (4/5)</option>
+                            <option value="3">⭐⭐⭐ (3/5)</option>
+                            <option value="2">⭐⭐ (2/5)</option>
+                            <option value="1">⭐ (1/5)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="review_text">Review Description</label>
+                        <textarea id="review_text" name="review_text" rows="5" placeholder="Share your experience with this product..." required style="width:100%; border:1px solid var(--glass-border); border-radius:10px; background:rgba(255,255,255,0.05); padding:1rem; color:var(--text-primary); font-family:var(--font-sans); font-size:1rem; resize:vertical;"></textarea>
+                        
+                        <!-- AI live check status feedback anchor -->
+                        <div id="review-checker-status"></div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Submit Review</button>
+                </form>
+            {% else %}
+                <p class="subtitle" style="margin-bottom:0;">You must be <a href="/login" style="color:var(--accent-purple); text-decoration:none; font-weight:bold;">logged in</a> to write reviews on products.</p>
+            {% endif %}
+        </div>
+
+        <!-- Customer Reviews List -->
+        <h2>Customer Reviews</h2>
+        <p class="subtitle">Verified ratings and comments from buyers</p>
+        
+        <div class="reviews-list">
+            {% if reviews %}
+                {% for rev in reviews %}
+                    <div class="glass-card review-card">
+                        <div class="review-meta">
+                            <div>
+                                <strong style="color:var(--text-primary);">@{{ rev.username }}</strong>
+                                <span style="margin: 0 0.5rem; color:var(--glass-border);">|</span>
+                                <span>{{ rev.created_at[:10] }}</span>
+                            </div>
+                            <span class="star-rating-display">
+                                {% for i in range(rev.rating) %}⭐{% endfor %}
+                            </span>
+                        </div>
+                        <div class="review-text-content">
+                            {{ rev.review_text }}
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="glass-card" style="padding:2.5rem; text-align:center; color:var(--text-secondary);">
+                    No reviews for this product yet. Be the first to share your thoughts!
+                </div>
+            {% endif %}
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 ReviewGuard Systems. All rights reserved.</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/review_checker.js') }}"></script>
+</body>
+</html>

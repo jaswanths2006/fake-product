@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - ReviewGuard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+    <header>
+        <div class="nav-container">
+            <a href="/" class="logo">🛡️ ReviewGuard</a>
+            <ul class="nav-links">
+                <li><a href="/products">Products</a></li>
+                <li><a href="/cart">Cart</a></li>
+                {% if current_user.is_authenticated %}
+                    {% if current_user.is_admin() %}
+                        <li><a href="/admin/dashboard" style="color:var(--accent-purple);">Admin Panel</a></li>
+                    {% else %}
+                        <li><a href="/dashboard" style="color:var(--accent-purple);">Dashboard</a></li>
+                    {% endif %}
+                    <li><a href="/logout">Logout</a></li>
+                {% endif %}
+                <li><button class="theme-toggle-btn" id="theme-toggle">☀️</button></li>
+            </ul>
+        </div>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul class="flashes">
+                    {% for category, message in messages %}
+                        <li class="flash-message flash-{{ category }}">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+
+        {% if is_admin_logs %}
+            <!-- Admin logs panel -->
+            <h1>Security and Operations Logs</h1>
+            <p class="subtitle">Real-time terminal logs tracking system actions and suspicious activity.</p>
+            
+            <div style="display:flex; flex-direction:column; gap:2rem; margin-top:2rem;">
+                <div>
+                    <div class="log-title">
+                        <span>🚨 Suspicious Review Incidents (suspicious_reviews.log)</span>
+                        <small style="color:var(--accent-red);">ALERT CHANNEL</small>
+                    </div>
+                    <div class="log-terminal">{% if suspicious_log %}{{ suspicious_log }}{% else %}[Log is currently empty. No alerts recorded.]{% endif %}</div>
+                </div>
+
+                <div>
+                    <div class="log-title">
+                        <span>📝 User Sessions and Activities (user_activity.log)</span>
+                        <small style="color:var(--accent-blue);">AUDIT LOGGER</small>
+                    </div>
+                    <div class="log-terminal" style="color:#00e5ff;">{% if activity_log %}{{ activity_log }}{% else %}[Log is currently empty. No activities recorded.]{% endif %}</div>
+                </div>
+            </div>
+        {% else %}
+            <!-- User review history dashboard -->
+            <h1>User Profile Dashboard</h1>
+            <p class="subtitle">Manage your account information and view your rating history.</p>
+
+            <div class="glass-card" style="padding:2rem; margin-bottom:2.5rem; display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <h2>Hello, {{ current_user.username }}!</h2>
+                    <p style="color:var(--text-secondary);">Email: {{ current_user.email }}</p>
+                </div>
+                <span class="badge badge-approved" style="font-size: 0.9rem; padding: 0.5rem 1rem;">Role: {{ current_user.role }}</span>
+            </div>
+
+            <h2>Your Submitted Reviews</h2>
+            <p class="subtitle">History of ratings shared by you across our catalog.</p>
+
+            {% if reviews %}
+                <div class="glass-card table-wrapper">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Review Text</th>
+                                <th>Rating Given</th>
+                                <th>Created At</th>
+                                <th>Moderation Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rev in reviews %}
+                                <tr>
+                                    <td><strong>{{ rev.product_name }}</strong></td>
+                                    <td style="max-width:350px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ rev.review_text }}</td>
+                                    <td class="star-rating-display">
+                                        {% for i in range(rev.rating) %}⭐{% endfor %}
+                                    </td>
+                                    <td>{{ rev.created_at[:16] }}</td>
+                                    <td>
+                                        {% if rev.status == 'approved' %}
+                                            <span class="badge badge-approved">Approved</span>
+                                        {% elif rev.status == 'flagged' %}
+                                            <span class="badge badge-flagged" title="Pending evaluation">Pending Approval</span>
+                                        {% else %}
+                                            <span class="badge badge-fake">{{ rev.status }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="glass-card" style="padding:3rem; text-align:center; color:var(--text-secondary);">
+                    You haven't written any reviews yet. 
+                    <br><a href="/products" class="btn btn-primary" style="margin-top:1.5rem;">Explore Products</a>
+                </div>
+            {% endif %}
+        {% endif %}
+    </main>
+
+    <footer>
+        <p>&copy; 2026 ReviewGuard Systems. All rights reserved.</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

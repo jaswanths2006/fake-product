@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ecommerce Fake Review Detection System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <style>
+        .hero-section {
+            text-align: center;
+            padding: 4rem 1rem;
+            margin-bottom: 2rem;
+            position: relative;
+        }
+        .hero-title {
+            font-size: 3.5rem;
+            line-height: 1.2;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink), var(--accent-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero-desc {
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            max-width: 700px;
+            margin: 0 auto 2.5rem auto;
+        }
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+        .feature-card {
+            padding: 2.5rem;
+            text-align: left;
+        }
+        .feature-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="nav-container">
+            <a href="/" class="logo">🛡️ ReviewGuard</a>
+            <ul class="nav-links">
+                <li><a href="/products">Products</a></li>
+                <li><a href="/cart">Cart</a></li>
+                {% if current_user.is_authenticated %}
+                    {% if current_user.is_admin() %}
+                        <li><a href="/admin/dashboard">Admin Panel</a></li>
+                    {% else %}
+                        <li><a href="/dashboard">Dashboard</a></li>
+                    {% endif %}
+                    <li><a href="/logout">Logout</a></li>
+                    <li style="color:var(--accent-purple); font-weight:bold;">@{{ current_user.username }}</li>
+                {% else %}
+                    <li><a href="/login">Login</a></li>
+                    <li><a href="/register" class="btn btn-primary" style="padding: 0.5rem 1rem; color: white;">Register</a></li>
+                {% endif %}
+                <li><button class="theme-toggle-btn" id="theme-toggle">☀️</button></li>
+            </ul>
+        </div>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul class="flashes">
+                    {% for category, message in messages %}
+                        <li class="flash-message flash-{{ category }}">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+
+        <section class="hero-section">
+            <h1 class="hero-title">Protect Your Store From<br>Fake Reviews</h1>
+            <p class="hero-desc">An advanced, AI-powered review intelligence platform. Automatically filter spam, detect duplicate descriptions with Cosine Similarity, and analyze reviewer IP velocity in real time.</p>
+            <div style="display: flex; gap: 1rem; justify-content: center;">
+                <a href="/products" class="btn btn-primary">Browse Marketplace</a>
+                {% if not current_user.is_authenticated %}
+                    <a href="/register" class="btn btn-secondary">Get Started</a>
+                {% endif %}
+            </div>
+        </section>
+
+        <section style="margin-top: 4rem; text-align: center;">
+            <h2>Key Protection Modules</h2>
+            <p class="subtitle">Multi-layered validation engine to secure rating authenticity</p>
+            
+            <div class="feature-grid">
+                <div class="glass-card feature-card">
+                    <div class="feature-icon">🤖</div>
+                    <h3>SVM Classification</h3>
+                    <p style="color: var(--text-secondary); line-height: 1.6;">Utilizes a trained Support Vector Machine model with TF-IDF tokenization to identify patterns, spam keywords, and repetitive phrasing.</p>
+                </div>
+                <div class="glass-card feature-card">
+                    <div class="feature-icon">⛓️</div>
+                    <h3>Similarity Checker</h3>
+                    <p style="color: var(--text-secondary); line-height: 1.6;">Analyzes review vocabulary overlap against existing user reviews to catch copy-paste spam reviews using Cosine Similarity calculations.</p>
+                </div>
+                <div class="glass-card feature-card">
+                    <div class="feature-icon">🌐</div>
+                    <h3>IP Tracker</h3>
+                    <p style="color: var(--text-secondary); line-height: 1.6;">Monitors submission velocity across client IPs to isolate botnets or click farms that write multiple spam reviews in quick succession.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 ReviewGuard Systems. All rights reserved.</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
